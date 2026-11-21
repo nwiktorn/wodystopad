@@ -4721,7 +4721,7 @@ const GFX = {}; // rysunki współdzielone przez gry i okładki w Game Store
       if (!s.ok || !Array.isArray(s.items)) throw new Error(s.error || WARM);
       results = s.items; renderRes();
       msg(results.length ? (results.length === 1 && /youtu/i.test(q) ? 'Znalazłem po linku. Klikaj „Dodaj”.' : 'Wybierz i kliknij „Dodaj”.') : 'Nic nie znalazłem. Spróbuj inaczej albo wklej link.', !results.length); }
-    catch (err) { msg(err && err.message && err.message !== 'Failed to fetch' ? err.message : 'Brak połączenia z szafą. Spróbuj jeszcze raz.', true); } };
+    catch (err) { const m = err && err.message && err.message !== 'Failed to fetch' ? err.message : 'Brak połączenia z szafą. Spróbuj jeszcze raz.'; msg(m, true); if (/limit/i.test(m)) toast(m); } };
 
   // dodanie do playlisty
   const add = async b => { const v = b.dataset.v, who = WHO.name;
@@ -4730,9 +4730,9 @@ const GFX = {}; // rysunki współdzielone przez gry i okładki w Game Store
     try { const r = await fetch(url, {method:'POST', body: JSON.stringify({who: API.me, events: [{type:'song', d:{v, k: who}}]})}); const s = await r.json(); const st = s.song && s.song.st;
       if (st === 'added') { have.add(v); toast('Dorzucone. Wódzirej przyjął zamówienie.'); msg('„' + (s.song.t || 'Piosenka') + '” jest na playliście.'); loadPl(); }
       else if (st === 'dup') { have.add(v); toast('To już jest na playliście.'); }
-      else if (st === 'limit') { toast('Limit: 6 piosenek na 15 minut. Daj pograć innym.'); msg('Limit wyczerpany. Odczekaj chwilę.', true); }
+      else if (st === 'limit') { toast('Szafa chwilowo pełna. Spróbuj za kilka minut.'); msg('Szafa chwilowo pełna. Spróbuj za kilka minut.', true); }
       else throw new Error((s.song && s.song.msg) || s.error || WARM); }
-    catch (err) { msg(err && err.message && err.message !== 'Failed to fetch' ? err.message : 'Brak połączenia z szafą. Spróbuj jeszcze raz.', true); }
+    catch (err) { const m = err && err.message && err.message !== 'Failed to fetch' ? err.message : 'Brak połączenia z szafą. Spróbuj jeszcze raz.'; msg(m, true); toast(m); }
     delete b.dataset.busy; markRes(); };
 
   // odświeżanie playlisty tylko, gdy sekcja jest na ekranie (oszczędza limit YouTube)

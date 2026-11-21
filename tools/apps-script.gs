@@ -25,7 +25,6 @@ function setComp_(k) { const o = {}; String(k || '').split('|').forEach(p => { c
 const GAMES = { polanie: 'OSTATNIE POLANIE', wodzitsu: 'WÓDŻITSU', wodoki: 'WÓD.OK.I' }; // gry z biblioteki zapisywane jako 'score-g'
 const GAME_F = { polanie: 'KIELONKI', wodzitsu: 'WYGRANE', wodoki: 'KIELISZKI' };     // co znaczy pole f w danej grze (kolumna w Podsumowaniu)
 const PLAYLIST = 'PLHXPoXasIR78';              // playlista „Wódystopad 2026” na YouTube Wódzireja
-const SONG_LIMIT = { n: 6, min: 15 };          // maks. 6 piosenek z jednego telefonu w 15 minut
 
 function sheet_(name) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -259,10 +258,11 @@ function playlist_() {
   return { songs: ytList_(false).map(s => Object.assign({ k: who[s.id] || '', at: at[s.id] || 0 }, s)), url: 'https://www.youtube.com/playlist?list=' + PLAYLIST };
 }
 
-function ytErr_(err) {
+function ytErr_(err, add) {
   const m = String(err && err.message || err);
   if (/YouTube is not defined/i.test(m)) return 'Szafa jeszcze niepodłączona — Wódzirej musi włączyć usługę YouTube w skrypcie.';
-  if (/quota/i.test(m)) return 'YouTube mówi „dość na dziś” (limit wyszukiwań). Wklej link do piosenki zamiast szukać.';
+  if (/quota/i.test(m)) return add ? 'Google mówi „dość na dziś” — wyczerpał się dzienny limit YouTube na dodawanie piosenek. Wódzirej doda resztę ręcznie.'
+    : 'Google mówi „dość na dziś” — wyczerpał się dzienny limit wyszukiwań YouTube. Wklej link do piosenki zamiast szukać.';
   if (/playlist/i.test(m) && /(not ?found|forbidden|permission|insufficient)/i.test(m)) return 'YouTube nie wpuszcza do playlisty — Wódzirej musi sprawdzić uprawnienia.';
   return 'YouTube się zaciął: ' + m.slice(0, 140);
 }
@@ -282,9 +282,6 @@ function addSong_(who, d) {
   const v = String(d.v || ''), k = String(d.k || '').slice(0, 30);
   if (!/^[A-Za-z0-9_-]{11}$/.test(v)) return { v: v, st: 'error', msg: 'To nie wygląda na film z YouTube.' };
   try {
-    const now = Date.now();
-    const recent = events_().filter(e => e.type === 'song' && e.who === who && now - (+new Date(e.t) || 0) < SONG_LIMIT.min * 60000).length;
-    if (recent >= SONG_LIMIT.n) return { v: v, st: 'limit' };
     if (ytList_(true).some(s => s.id === v)) return { v: v, st: 'dup' };
     const info = ytVideos_([v])[0];
     if (!info) return { v: v, st: 'error', msg: 'Nie ma takiego filmu (albo jest prywatny).' };
@@ -293,7 +290,7 @@ function addSong_(who, d) {
     CacheService.getScriptCache().remove('ytl');
     return { v: v, st: 'added', t: info.t };
   } catch (err) {
-    return { v: v, st: 'error', msg: ytErr_(err) };
+    return { v: v, st: 'error', msg: ytErr_(err, true) };
   }
 }
 
